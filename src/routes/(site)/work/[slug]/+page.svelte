@@ -2,6 +2,7 @@
 	import { imageUrl, imageSrcset, imageAspectRatio, fileUrl, rawImageUrl } from '$lib/sanity/image';
 	import Gallery from '$lib/components/Gallery.svelte';
 	import PortableText from '$lib/components/PortableText.svelte';
+	import { releaseOnDestroy } from '$lib/actions/releaseMedia';
 
 	let { data } = $props();
 
@@ -81,6 +82,7 @@
 					loop
 					playsinline
 					preload="metadata"
+					use:releaseOnDestroy
 				></video>
 			{:else if project.heroImage}
 				<img
@@ -151,14 +153,18 @@
 
 	<nav class="pager" aria-label="project navigation">
 		{#if neighbors.prev}
-			<a class="pager-link" href={`/work/${neighbors.prev.slug}`}>← prev</a>
+			<a class="pager-link" href={`/work/${neighbors.prev.slug}`}>
+				<span class="pager-text">← prev</span>
+			</a>
 		{:else}
-			<span class="pager-link disabled">← prev</span>
+			<span class="pager-link disabled"><span class="pager-text">← prev</span></span>
 		{/if}
 		{#if neighbors.next}
-			<a class="pager-link" href={`/work/${neighbors.next.slug}`}>next →</a>
+			<a class="pager-link" href={`/work/${neighbors.next.slug}`}>
+				<span class="pager-text">next →</span>
+			</a>
 		{:else}
-			<span class="pager-link disabled">next →</span>
+			<span class="pager-link disabled"><span class="pager-text">next →</span></span>
 		{/if}
 	</nav>
 </article>
@@ -523,10 +529,15 @@
 		font-weight: 700;
 		line-height: normal;
 		letter-spacing: var(--track-tight);
+	}
+
+	/* As in the nav: the label blurs, the pill behind it stays crisp. */
+	.pager-text {
+		display: inline-block;
 		transition: filter 180ms ease;
 	}
 
-	.pager-link:hover {
+	.pager-link:hover .pager-text {
 		filter: blur(var(--text-blur));
 	}
 
@@ -535,7 +546,7 @@
 		cursor: not-allowed;
 	}
 
-	.pager-link.disabled:hover {
+	.pager-link.disabled:hover .pager-text {
 		filter: none;
 	}
 

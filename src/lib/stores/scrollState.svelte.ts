@@ -5,6 +5,10 @@
  */
 function createScrollState() {
 	let fast = $state(false);
+	/* True while the reader is travelling down a page: the nav and the music
+	   player step out of the way, and come back on the first scroll up. Set
+	   by the site layout, which owns the scroll listener. */
+	let chromeHidden = $state(false);
 
 	return {
 		get fast() {
@@ -12,6 +16,12 @@ function createScrollState() {
 		},
 		set fast(value: boolean) {
 			fast = value;
+		},
+		get chromeHidden() {
+			return chromeHidden;
+		},
+		set chromeHidden(value: boolean) {
+			chromeHidden = value;
 		}
 	};
 }

@@ -99,20 +99,31 @@
 		margin-left: -0.059em;
 	}
 
-	/* Figma: Hauss Bold 20px at a 1012px wordmark, box at y 21.4% of the
-	   wordmark — inside the right counter of the T, under its crossbar. The
-	   frame had the box at x 92.5%, which left the year adrift of the stem;
-	   Mason wanted it tucked in, so it now sits as close beside the stem
-	   (whose right edge is at 89.4%) as it is below the crossbar, once the
-	   line box's own inset around the sideways glyphs is allowed for. */
+	/* The year stands on end in the right counter of the T — under the
+	   crossbar, beside the stem — as in the Figma frame (Hauss Bold 20px at a
+	   1012px wordmark; its box is still in the wordmark SVG as an empty clip
+	   rect at x 912, y 77).
+
+	   It is a horizontal line turned a quarter, not `writing-mode: vertical-rl`.
+	   Browsers disagree about where a vertical line box sits inside an
+	   absolutely positioned element, and Safari's answer left the year adrift
+	   of the T. A rotated box has no such latitude: with `line-height: 1` it is
+	   exactly one em wide once turned, and `left`/`top` name its top-left
+	   corner.
+
+	   `left` is the stem's right edge (89.44% of the wordmark) plus a quarter
+	   em, which puts the digits' feet 7.5px off the stem at design size — the
+	   font's baseline sits 0.126em inside the box. `top` is the frame's. Both
+	   scale with the wordmark, so the year is locked to the T at every width. */
 	.year {
 		position: absolute;
-		left: 90%;
+		left: calc(89.44% + 0.25em);
 		top: 21.4%;
-		writing-mode: vertical-rl;
+		transform-origin: 0 0;
+		transform: translateX(1em) rotate(90deg);
 		font-size: 1.976cqw;
 		font-weight: 700;
-		line-height: 1.1;
+		line-height: 1;
 		letter-spacing: var(--track-tight);
 		white-space: nowrap;
 	}
@@ -125,7 +136,6 @@
 		/* 10px at a 276px wordmark — proportionally almost twice the desktop
 		   size, which is what keeps it legible in a 77px-wide T. */
 		.year {
-			left: 90%;
 			top: 22.3%;
 			font-size: 3.62cqw;
 		}

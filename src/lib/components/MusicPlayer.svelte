@@ -11,13 +11,15 @@
 		/* False while the site's entrance is holding the chrome back — see
 		   stores/entrance.svelte.ts. */
 		revealed?: boolean;
+		/* True while the reader is scrolling down the page. */
+		away?: boolean;
 		/* Set by the intro so the player blooms out of the mark rather than
 		   growing in place. */
 		bloom?: Bloom | null;
 		el?: HTMLElement;
 	};
 
-	let { tracks, revealed = true, bloom = null, el = $bindable() }: Props = $props();
+	let { tracks, revealed = true, away = false, bloom = null, el = $bindable() }: Props = $props();
 
 	let audioEl: HTMLAudioElement | undefined = $state();
 
@@ -40,11 +42,33 @@
 	$effect(() => {
 		if (!audioEl) return;
 		if (musicPlayer.isPlaying && trackUrl) {
-			audioEl.play().catch(() => musicPlayer.setPlaying(false));
+			// An AbortError only means a newer track replaced this one before it
+			// could start — the next run of this effect is already playing that.
+			audioEl.play().catch((err) => {
+				if (err?.name !== 'AbortError') musicPlayer.setPlaying(false);
+			});
 		} else {
 			audioEl.pause();
 		}
 	});
+
+	/* A track that finishes hands over to the next, and the playlist loops.
+	   The browser fires `pause` just before `ended`, which used to mark the
+	   player as stopped — so the next track was cued but never played. */
+	function handleEnded() {
+		if (musicPlayer.tracks.length > 1) {
+			musicPlayer.next();
+		} else if (audioEl) {
+			// A playlist of one: the source does not change, so start it again.
+			audioEl.currentTime = 0;
+			audioEl.play().catch(() => musicPlayer.setPlaying(false));
+		}
+	}
+
+	function handlePause() {
+		if (audioEl?.ended) return;
+		musicPlayer.setPlaying(false);
+	}
 </script>
 
 <!--
@@ -59,6 +83,7 @@
 	<div
 		class="player"
 		class:pending={!revealed}
+		class:away
 		bind:this={el}
 		style:--bloom-y={bloom ? `${bloom.y}px` : undefined}
 		style:--bloom-scale={bloom ? bloom.scale : undefined}
@@ -93,9 +118,9 @@
 	bind:this={audioEl}
 	src={trackUrl ?? ''}
 	preload="none"
-	onended={() => musicPlayer.next()}
+	onended={handleEnded}
 	onplay={() => musicPlayer.setPlaying(true)}
-	onpause={() => musicPlayer.setPlaying(false)}
+	onpause={handlePause}
 ></audio>
 
 <style>
@@ -127,8 +152,23 @@
 		visibility: hidden;
 	}
 
+
+	/* Stepped aside while the reader scrolls down; see the site layout. It
+	   leaves quickly and comes back on the entrance curve. `visibility`
+	   follows the fade out so the hidden controls cannot take focus. */
+	.player.away {
+		opacity: 0;
+		transform: translateY(12px);
+		visibility: hidden;
+		transition:
+			opacity 260ms cubic-bezier(0.6, 0, 0.35, 1),
+			transform 260ms cubic-bezier(0.6, 0, 0.35, 1),
+			visibility 0s 260ms;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.player {
+		.player,
+		.player.away {
 			transition: none;
 		}
 	}

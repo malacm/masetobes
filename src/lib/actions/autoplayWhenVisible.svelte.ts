@@ -1,5 +1,6 @@
 import type { Action } from 'svelte/action';
 import { scrollState } from '$lib/stores/scrollState.svelte';
+import { releaseVideo } from './releaseMedia';
 
 /**
  * Plays a muted, looping video only while it is on screen and the page is not
@@ -44,7 +45,8 @@ export const autoplayWhenVisible: Action<HTMLVideoElement> = (video) => {
 			observer.disconnect();
 			video.removeEventListener('canplay', onCanPlay);
 			stop();
-			video.pause();
+			// Frees the connection and decoder with the element.
+			releaseVideo(video);
 		}
 	};
 };

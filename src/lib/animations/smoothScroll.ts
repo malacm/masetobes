@@ -50,6 +50,11 @@ export type SmoothScroll = {
 	resize(): void;
 	/** Jump to the top with no animation — used behind the navigation veil. */
 	toTop(): void;
+	/** Jump to a position with no animation. */
+	jump(y: number): void;
+	/** Stop answering the wheel — while something modal is open. */
+	stop(): void;
+	start(): void;
 	destroy(): void;
 };
 
@@ -84,6 +89,10 @@ export function startSmoothScroll(): SmoothScroll | null {
 		// `immediate` skips the animation: the reader should never watch the page
 		// scroll itself back to the top after a navigation.
 		toTop: () => lenis.scrollTo(0, { immediate: true }),
+		// `force` because this is called on the way out of a stop.
+		jump: (y) => lenis.scrollTo(y, { immediate: true, force: true }),
+		stop: () => lenis.stop(),
+		start: () => lenis.start(),
 		destroy: () => {
 			cancelAnimationFrame(frame);
 			lenis.destroy();

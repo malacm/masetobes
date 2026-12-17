@@ -3,6 +3,8 @@
 	import { page } from '$app/state';
 	import { onNavigate, afterNavigate } from '$app/navigation';
 	import { entrance } from '$lib/stores/entrance.svelte';
+	import { aboutOverlay } from '$lib/stores/aboutOverlay.svelte';
+	import { scrollState } from '$lib/stores/scrollState.svelte';
 	import { playIntro, introPending } from '$lib/animations/intro';
 	import type { Bloom } from '$lib/components/Nav.svelte';
 	import { startSmoothScroll, type SmoothScroll } from '$lib/animations/smoothScroll';
@@ -103,6 +105,79 @@
 		};
 	});
 
+	/*
+	  The nav and the music player leave on the way down a page and come back
+	  on the first scroll up, so neither sits over the content — or, on a
+	  phone, over the footer — while it is being read. Near the top they are
+	  always there. Small movements are ignored so a resting finger or the
+	  tail of a glide does not flicker them, and the position is clamped so
+	  iOS's rubber-band bounce off the bottom does not read as a scroll up.
+	*/
+	const CHROME_TOP_ZONE = 80;
+	const CHROME_MIN_TRAVEL = 6;
+	let lastY = 0;
+
+	function handleScroll() {
+		if (scrollLocked) return;
+		const max = document.documentElement.scrollHeight - window.innerHeight;
+		const y = Math.max(0, Math.min(window.scrollY, max));
+		const travel = y - lastY;
+		if (y <= CHROME_TOP_ZONE) {
+			scrollState.chromeHidden = false;
+			lastY = y;
+			return;
+		}
+		if (Math.abs(travel) < CHROME_MIN_TRAVEL) return;
+		scrollState.chromeHidden = travel > 0;
+		lastY = y;
+	}
+
+	/*
+	  The about overlay is modal, so the page under it must not scroll. Stopping
+	  Lenis covers the wheel, but not Safari: there the page still moved under
+	  the glass — by touch on iOS, which ignores `overflow: hidden` on the root,
+	  and by a wheel that chains out of the overlay's own panel on the desktop.
+	  Pinning the body in place is the one lock every Safari honours. The page
+	  is held at its scroll offset while pinned and put back on release, and the
+	  scrollbar's gutter is kept so nothing shifts sideways when it goes.
+	*/
+	let scrollLocked = false;
+	let lockedY = 0;
+
+	function lockScroll() {
+		if (scrollLocked) return;
+		scrollLocked = true;
+		lockedY = window.scrollY;
+		scroller?.stop();
+		const root = document.documentElement;
+		if (window.innerWidth - root.clientWidth > 0) root.style.overflowY = 'scroll';
+		const body = document.body.style;
+		body.position = 'fixed';
+		body.top = `${-lockedY}px`;
+		body.left = '0';
+		body.right = '0';
+	}
+
+	function unlockScroll() {
+		if (!scrollLocked) return;
+		const body = document.body.style;
+		body.position = body.top = body.left = body.right = '';
+		document.documentElement.style.overflowY = '';
+		// Lenis first: while stopped it clips the root, and a clipped root
+		// cannot be scrolled back to where it was.
+		scroller?.start();
+		window.scrollTo(0, lockedY);
+		scroller?.jump(lockedY);
+		lastY = lockedY;
+		scrollLocked = false;
+	}
+
+	$effect(() => {
+		if (!aboutOverlay.open) return;
+		lockScroll();
+		return unlockScroll;
+	});
+
 	onNavigate(async (navigation) => {
 		// Leaving the app entirely — the veil would just flash before the
 		// browser's own paint.
@@ -133,8 +208,16 @@
 		// sees the jump. Lenis caches the document height, so a page of a
 		// different length has to be re-measured or the scroll limit is wrong
 		// until the next resize.
+		if (scrollLocked) {
+			// Arrived with the about overlay still open: the new page is pinned
+			// at its top, and that is where the release puts it back.
+			lockedY = 0;
+			document.body.style.top = '0px';
+		}
 		scroller?.toTop();
 		scroller?.resize();
+		lastY = 0;
+		scrollState.chromeHidden = false;
 		active = false;
 		// Hold the element on screen until the clearing ramp has finished, then
 		// drop the filter entirely. Skipped if another navigation re-armed it.
@@ -144,11 +227,19 @@
 	});
 </script>
 
+<svelte:window onscroll={handleScroll} />
+
 <svelte:head>
 	<title>{settings?.name ?? 'Mason Tobia'}</title>
 </svelte:head>
 
-<Nav name={settings?.name} revealed={entrance.revealed} bloom={navBloom} bind:el={navEl} />
+<Nav
+	name={settings?.name}
+	revealed={entrance.revealed}
+	away={scrollState.chromeHidden}
+	bloom={navBloom}
+	bind:el={navEl}
+/>
 
 <main class="page" class:leaving={active} data-home={isHome}>
 	{@render children()}
@@ -168,6 +259,7 @@
 <MusicPlayer
 	tracks={settings?.playlist ?? []}
 	revealed={entrance.revealed}
+	away={scrollState.chromeHidden}
 	bloom={playerBloom}
 	bind:el={playerEl}
 />

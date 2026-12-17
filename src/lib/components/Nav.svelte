@@ -14,13 +14,15 @@
 		/* False while the site's entrance is holding the chrome back — see
 		   stores/entrance.svelte.ts. */
 		revealed?: boolean;
+		/* True while the reader is scrolling down the page. */
+		away?: boolean;
 		/* Set by the intro so the nav blooms out of the mark rather than
 		   growing in place. */
 		bloom?: Bloom | null;
 		el?: HTMLElement;
 	};
 
-	let { name = 'Mason Tobia', revealed = true, bloom = null, el = $bindable() }: Props = $props();
+	let { name = 'Mason Tobia', revealed = true, away = false, bloom = null, el = $bindable() }: Props = $props();
 
 	function handleAboutClick(e: MouseEvent) {
 		e.preventDefault();
@@ -37,6 +39,7 @@
 <nav
 	class="nav"
 	class:pending={!revealed}
+	class:away
 	bind:this={el}
 	style:--bloom-y={bloom ? `${bloom.y}px` : undefined}
 	style:--bloom-scale={bloom ? bloom.scale : undefined}
@@ -99,8 +102,23 @@
 		visibility: hidden;
 	}
 
+
+	/* Stepped aside while the reader scrolls down; see the site layout. It
+	   leaves quickly and comes back on the entrance curve. `visibility`
+	   follows the fade out so the hidden controls cannot take focus. */
+	.nav.away {
+		opacity: 0;
+		transform: translateY(-12px);
+		visibility: hidden;
+		transition:
+			opacity 260ms cubic-bezier(0.6, 0, 0.35, 1),
+			transform 260ms cubic-bezier(0.6, 0, 0.35, 1),
+			visibility 0s 260ms;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.nav {
+		.nav,
+		.nav.away {
 			transition: none;
 		}
 	}

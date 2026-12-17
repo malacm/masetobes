@@ -35,19 +35,30 @@ export const galleryItem = defineType({
 				'Leave empty to reserve the slot — the page renders a placeholder at the right size until a file is uploaded.',
 			type: 'file',
 			options: { accept: 'video/*' },
-			hidden: ({ parent }) => parent?.type !== 'video'
+			hidden: ({ parent }) => parent?.type !== 'video' || parent?.frame === 'row'
+		}),
+		defineField({
+			name: 'videos',
+			title: 'Video files',
+			description:
+				'The phone recordings that stand side by side on the panel, left to right. The design has three. Leave empty to reserve the slots.',
+			type: 'array',
+			of: [{ type: 'file', options: { accept: 'video/*' } }],
+			validation: (rule) => rule.max(5),
+			hidden: ({ parent }) => parent?.type !== 'video' || parent?.frame !== 'row'
 		}),
 		defineField({
 			name: 'frame',
 			title: 'Frame',
 			description:
-				'Sets the video on a flat colour panel instead of edge to edge. Landscape is the 3:2 panel for browser / desktop recordings; Portrait is the 3:4 panel for phone recordings.',
+				'Sets the video on a flat colour panel instead of edge to edge. Landscape is the 3:2 panel for browser / desktop recordings; Portrait is the 3:4 panel for phone recordings; Row is the 3:2 panel with several phone recordings side by side.',
 			type: 'string',
 			options: {
 				list: [
 					{ title: 'None — video fills its slot', value: 'none' },
 					{ title: 'Landscape panel (3:2) — desktop / browser recording', value: 'landscape' },
-					{ title: 'Portrait panel (3:4) — phone recording', value: 'portrait' }
+					{ title: 'Portrait panel (3:4) — phone recording', value: 'portrait' },
+					{ title: 'Row of phone recordings on a landscape panel (3:2)', value: 'row' }
 				],
 				layout: 'radio'
 			},
@@ -94,7 +105,7 @@ export const galleryItem = defineType({
 				'Optional. Used to reserve space for video slots before a file is uploaded, e.g. 1.5 for 3:2, 0.75 for 3:4. Ignored once the video is in place.',
 			type: 'number',
 			validation: (rule) => rule.positive(),
-			hidden: ({ parent }) => parent?.type !== 'video'
+			hidden: ({ parent }) => parent?.type !== 'video' || parent?.frame === 'row'
 		}),
 		defineField({
 			name: 'caption',

@@ -30,20 +30,24 @@ export type GalleryItem = {
 	type: 'image' | 'svg' | 'video' | 'gif';
 	image?: SanityImageRef;
 	video?: SanityFileRef;
+	/* Video with the `row` frame only: the recordings that stand side by side
+	   on the panel, left to right. */
+	videos?: (SanityFileRef & { _key: string })[];
 	/* SVG only, added by a page's server load: the file's markup, cleaned, for
 	   rendering inline so its shapes can be animated. Absent → plain <img>. */
 	svgMarkup?: string;
 	layout: GalleryItemLayout;
 	aspectRatio?: number;
 	/* Video only: set the footage on a flat colour panel — 3:2 for a desktop
-	   or browser recording, 3:4 for a phone recording. */
+	   or browser recording, 3:4 for a phone recording, or the 3:2 panel with
+	   a row of phone recordings on it. */
 	frame?: GalleryItemFrame;
 	/* Hex colour of that panel; the site's cream when unset. */
 	frameColor?: string;
 	caption?: string;
 };
 
-export type GalleryItemFrame = 'none' | 'landscape' | 'portrait';
+export type GalleryItemFrame = 'none' | 'landscape' | 'portrait' | 'row';
 
 export type InfoBlock = {
 	_key: string;
